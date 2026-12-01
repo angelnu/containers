@@ -6,11 +6,18 @@ ARG VERSION
 ARG CHANNEL
 ARG TARGETARCH
 
+# The base image used to be ghcr.io/onedr0p/ubuntu, which shipped a `kah`
+# user/group (uid/gid 568) and created /app. The current base is plain
+# ubuntu:rolling, so create `kah` here (same uid/gid) before it is referenced
+# by chown and by the Apache entrypoint (APACHE_RUN_USER/GROUP), and create
+# /app as Apache's runtime/log directory.
 RUN apt update \
     && apt-get install -y apache2 ssl-cert libapache2-mod-musicindex \
     && apt-get -y clean all \
-    && mkdir -p /music /cache \
-    && chown -R kah:kah /music /cache \
+    && groupadd --system --gid 568 kah \
+    && useradd --system --uid 568 --gid 568 --no-create-home kah \
+    && mkdir -p /music /cache /app \
+    && chown -R kah:kah /music /cache /app \
     && a2enmod ssl musicindex \
     && a2ensite default-ssl \
     && rm -rf /var/www/html \
