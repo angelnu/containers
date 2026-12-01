@@ -51,6 +51,13 @@ jobs:
       - name: Setup workflow Variables
         id: vars
         shell: bash
+        # The upstream scripts call api.github.com. Unauthenticated calls are
+        # heavily rate limited on GitHub runners (HTTP 403), which used to make
+        # them return `null` and break the image build. Both variables are the
+        # automatic Actions token.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |-
           container_base=$(jq '.base' ./apps/${{ matrix.image.app }}/metadata.json)
           echo "::set-output name=chan_build_date::$(date --rfc-3339=seconds --utc)"
@@ -69,6 +76,17 @@ jobs:
 
           chan_upstream_version=$(bash ./.github/scripts/upstream.sh "${{ matrix.image.app }}" "${{ matrix.image.channel }}") && \
               echo "::set-output name=chan_upstream_version::${chan_upstream_version}"
+
+          if [[ -z "${chan_upstream_version}" || "${chan_upstream_version}" == "null" ]]; then
+              echo "::error::Could not resolve the upstream version of ${{ matrix.image.app }} (${{ matrix.image.channel }}). See the log above (api.github.com rate limit?)."
+              exit 1
+          fi
+
+          # Apps that download a release asset resolve its URL here, where the
+          # token is available, instead of calling api.github.com from inside
+          # the image build (the token must not end up in an image layer).
+          chan_download_url=$(bash ./.github/scripts/upstream-url.sh "${{ matrix.image.app }}" "${{ matrix.image.channel }}" "${chan_upstream_version}" || true) && \
+              echo "::set-output name=chan_download_url::${chan_download_url}"
 
           if [[ "${chan_tests_enabled}" == true && "${chan_tests_type}" == "cli" ]]; then
               echo "::set-output name=chan_goss_args::tail -f /dev/null"
@@ -124,6 +142,7 @@ jobs:
           build-args: |-
             VERSION=${{ steps.vars.outputs.chan_upstream_version }}
             CHANNEL=${{ matrix.image.channel }}
+            DOWNLOAD_URL=${{ steps.vars.outputs.chan_download_url }}
           platforms: ${{ steps.vars.outputs.chan_platforms }}
           context: .
           containerfiles: |
