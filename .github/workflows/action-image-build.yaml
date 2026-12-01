@@ -123,10 +123,17 @@ jobs:
 
       - name: Setup Goss
         if: ${{ steps.vars.outputs.chan_tests_enabled == 'true' }}
-        uses: e1himself/goss-installation-action@v1.3.0
-        with:
-          # renovate: datasource=github-releases depName=aelsabbahy/goss
-          version: 0.4.10
+        shell: bash
+        env:
+          # renovate: datasource=github-releases depName=goss-org/goss
+          GOSS_VERSION: 0.4.10
+        run: |-
+          set -euo pipefail
+          curl -fsSL -o /tmp/goss.tar.gz "https://github.com/goss-org/goss/releases/download/v${GOSS_VERSION}/goss_${GOSS_VERSION}_linux_x86_64.tar.gz"
+          sudo tar -xzf /tmp/goss.tar.gz -C /usr/local/bin goss
+          sudo curl -fsSL -o /usr/local/bin/dgoss "https://github.com/goss-org/goss/releases/download/v${GOSS_VERSION}/dgoss"
+          sudo chmod +x /usr/local/bin/goss /usr/local/bin/dgoss
+          goss --version
       - name: Setup QEMU
         uses: docker/setup-qemu-action@v4
 
