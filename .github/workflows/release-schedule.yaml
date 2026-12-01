@@ -10,6 +10,12 @@ on:
 
 env:
   TOKEN: ${{ secrets.TOKEN }}
+  # Automatic Actions token: authenticates the api.github.com calls made by
+  # .github/scripts/fetch.sh -> published.sh / upstream.sh (unauthenticated
+  # calls are rate limited on shared runners and used to return bogus `null`
+  # versions, which then broke the image build).
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   generate-build-matrix:
