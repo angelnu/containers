@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM docker.io/alpine:3.24.4
+FROM --platform=$BUILDPLATFORM docker.io/alpine:3.25.0
 
 ARG TARGETPLATFORM
 ARG BUILDPLATFORM
