@@ -4,7 +4,7 @@ ARG CHANNEL
 ARG TARGETARCH
 ARG VERSION
 
-FROM --platform=$TARGETPLATFORM ghcr.io/angelnu/debian-novnc:13.8@sha256:cdf182ed767b5abe05290fef8ab95f90e022f04653db4e44c1e6b47bb881e72a
+FROM --platform=$TARGETPLATFORM ghcr.io/angelnu/debian-novnc:13.8@sha256:b1e5e63d13861bdf950aacd1ecc8cb8e43aac9c64e2469afd04d57550d37a73e
 ARG VERSION
 # Resolved by the build workflow (where the automatic Actions token is
 # available) and passed in as a build argument: see
